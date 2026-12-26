@@ -5,6 +5,7 @@ export const dynamic = "force-dynamic";
 
 const START = "2027-01-01";
 const TIMEZONE = "Australia/Melbourne";
+const LIVES = 6;
 
 function seeded(seed) {
   return () => {
@@ -39,16 +40,18 @@ export function GET(request) {
 
   const hidden = (c) => /[A-Z0-9]/.test(c) && !guesses.includes(c);
   const wrong = guesses.filter((c) => !answer.includes(c)).length;
-  const won = ![...answer].some(hidden);
+  const lost = wrong >= LIVES;
+  const won = !lost && ![...answer].some(hidden);
 
   return Response.json(
     {
       puzzle: day + 1,
       pattern: [...answer].map((c) => (hidden(c) ? "_" : c)).join(""),
-      wrong,
+      livesLeft: Math.max(0, LIVES - wrong),
       won,
+      lost,
       // only reveal once the game is over (appid would give it away too)
-      ...(won ? { name: game.name, appid: game.appid } : {}),
+      ...(won || lost ? { name: game.name, appid: game.appid } : {}),
     },
     { headers: { "Cache-Control": "no-store" } }
   );
