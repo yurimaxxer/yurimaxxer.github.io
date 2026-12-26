@@ -34,11 +34,11 @@ export function GET(request) {
   const game = order[((day % order.length) + order.length) % order.length];
   const answer = game.name.toUpperCase();
 
-  // unique letters/digits only, anything else is ignored
+  // unique letters only, anything else is ignored
   const raw = (new URL(request.url).searchParams.get("letters") ?? "").toUpperCase();
-  const guesses = [...new Set(raw.match(/[A-Z0-9]/g) ?? [])];
+  const guesses = [...new Set(raw.match(/[A-Z]/g) ?? [])];
 
-  const hidden = (c) => /[A-Z0-9]/.test(c) && !guesses.includes(c);
+  const hidden = (c) => /[A-Z]/.test(c) && !guesses.includes(c);
   const wrong = guesses.filter((c) => !answer.includes(c)).length;
   const lost = wrong >= LIVES;
   const won = !lost && ![...answer].some(hidden);
