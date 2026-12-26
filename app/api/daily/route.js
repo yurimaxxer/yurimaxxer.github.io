@@ -1,11 +1,11 @@
+// GET /api/guess?letters=AEZ   (no letters = blank puzzle)
 import games from "../../../data/games.json";
 
-export const dynamic = "force-dynamic"; // work out the date on every request
+export const dynamic = "force-dynamic";
 
-const START = "2026-12-26"; // puzzle #1, change to your launch date
+const START = "2027-01-01";
 const TIMEZONE = "Australia/Melbourne";
 
-// Small seeded random generator: same seed, same sequence
 function seeded(seed) {
   return () => {
     seed = (seed + 0x6d2b79f5) | 0;
@@ -15,7 +15,6 @@ function seeded(seed) {
   };
 }
 
-// Shuffle once, so no game repeats until the whole list has been used
 function shuffle(list, seed) {
   const out = [...list];
   const rand = seeded(seed);
@@ -26,16 +25,31 @@ function shuffle(list, seed) {
   return out;
 }
 
-const order = shuffle(games, 8675309); // change the number for a different order
+const order = shuffle(games, 8675309);
 
-export function GET() {
-  // dates as YYYY-MM-DD
+export function GET(request) {
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: TIMEZONE }).format(new Date());
   const day = Math.round((Date.parse(today) - Date.parse(START)) / 86_400_000);
-  const index = ((day % order.length) + order.length) % order.length;
+  const game = order[((day % order.length) + order.length) % order.length];
+  const answer = game.name.toUpperCase();
+
+  // unique letters/digits only, anything else is ignored
+  const raw = (new URL(request.url).searchParams.get("letters") ?? "").toUpperCase();
+  const guesses = [...new Set(raw.match(/[A-Z0-9]/g) ?? [])];
+
+  const hidden = (c) => /[A-Z0-9]/.test(c) && !guesses.includes(c);
+  const wrong = guesses.filter((c) => !answer.includes(c)).length;
+  const won = ![...answer].some(hidden);
 
   return Response.json(
-    { puzzle: day + 1, date: today, ...order[index] },
+    {
+      puzzle: day + 1,
+      pattern: [...answer].map((c) => (hidden(c) ? "_" : c)).join(""),
+      wrong,
+      won,
+      // only reveal once the game is over (appid would give it away too)
+      ...(won ? { name: game.name, appid: game.appid } : {}),
+    },
     { headers: { "Cache-Control": "no-store" } }
   );
 }
