@@ -53,6 +53,9 @@ export function GET(request) {
       // only reveal once the game is over (appid would give it away too)
       ...(won || lost ? { name: game.name, appid: game.appid } : {}),
     },
-    { headers: { "Cache-Control": "no-store" } }
+    { headers: { 
+      "Cache-Control": "no-store",
+      "Access-Control-Allow-Origin": "*",
+     } }
   );
 }
